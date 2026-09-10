@@ -67,6 +67,9 @@ interface MusicContextType {
   eqData: any;
   queryEq: () => void;
   setEq: (data: any) => void;
+  hassConfig: any;
+  queryHassConfig: () => void;
+  saveHassConfig: (config: any) => void;
 }
 
 const MusicContext = createContext<MusicContextType | undefined>(undefined);
@@ -81,6 +84,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [weatherConfig, setWeatherConfig] = useState<any>(null);
   const [musicServiceConfig, setMusicServiceConfig] = useState<any>(null);
   const [storyServiceConfig, setStoryServiceConfig] = useState<any>(null);
+  const [hassConfig, setHassConfig] = useState<any>(null);
   const searchParams = useSearchParams();
   const ip = searchParams.get('ip');
   const wsRef = useRef<WebSocket | null>(null);
@@ -184,6 +188,15 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
         if (data.action === "eq" && data.data) {
           setEqData(data.data);
+        }
+
+        if (data.action === "hass" && data.data) {
+          try {
+            const parsed = typeof data.data.config === 'string' ? JSON.parse(data.data.config) : data.data.config;
+            setHassConfig(parsed);
+          } catch (e) {
+            setHassConfig(data.data.config);
+          }
         }
       } catch (e) {}
     };
@@ -319,6 +332,15 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     sendWsCommand('eq', { type: 'set', ...data });
   };
 
+  const queryHassConfig = () => sendWsCommand('hass', { type: 'query' });
+
+  const saveHassConfig = (config: any) => {
+    sendWsCommand('hass', {
+      type: 'save',
+      config: JSON.stringify(config)
+    });
+  };
+
   return (
     <MusicContext.Provider value={{
       position,
@@ -358,6 +380,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       eqData,
       queryEq,
       setEq,
+      hassConfig,
+      queryHassConfig,
+      saveHassConfig,
     }}>
       {children}
     </MusicContext.Provider>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Cloud, Music, BookOpen, Save, CheckCircle2, AlertCircle, Info, Settings2, Loader2 } from 'lucide-react';
+import { Cloud, Music, BookOpen, Save, CheckCircle2, AlertCircle, Info, Settings2, Loader2, Home, ExternalLink } from 'lucide-react';
 import { useMusic } from '@/components/MusicContext';
 import { ConnectionMask } from '@/components/ConnectionMask';
 import { PageLayout } from '@/components/layout';
@@ -414,7 +414,179 @@ function StoryServiceCard({ aiType }: { aiType?: number | null }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-type Tab = 'weather' | 'music' | 'story';
+// ─── Hass Config Section ────────────────────────────────────────────────────
+
+function HassConfigCard() {
+  const { hassConfig, queryHassConfig, saveHassConfig } = useMusic();
+
+  const [hassIp, setHassIp] = useState('');
+  const [token, setToken] = useState('');
+  const [isSaved, setIsSaved] = useState(false);
+  const [ipError, setIpError] = useState('');
+
+  useEffect(() => {
+    queryHassConfig();
+  }, []);
+
+  useEffect(() => {
+    if (hassConfig) {
+      if (hassConfig.ip) setHassIp(hassConfig.ip);
+      if (hassConfig.token) setToken(hassConfig.token);
+    }
+  }, [hassConfig]);
+
+  const trimIp = (val: string) => {
+    let trimmed = val.trim();
+    if (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+    return trimmed;
+  };
+
+  const handleIpChange = (val: string) => {
+    setHassIp(val);
+    setIsSaved(false);
+    const trimmed = trimIp(val);
+    if (trimmed && !trimmed.startsWith('http')) {
+      setIpError('地址必须以 http:// 或 https:// 开头');
+    } else {
+      setIpError('');
+    }
+  };
+
+  const handleSave = () => {
+    const trimmedIp = trimIp(hassIp);
+    if (!trimmedIp) {
+      setIpError('请输入 Home Assistant 地址');
+      return;
+    }
+    if (!trimmedIp.startsWith('http')) {
+      setIpError('地址必须以 http:// 或 https:// 开头');
+      return;
+    }
+    if (!token.trim()) {
+      return;
+    }
+    saveHassConfig({ ip: trimmedIp, token: token.trim() });
+    setIsSaved(true);
+    setTimeout(() => setIsSaved(false), 3000);
+  };
+
+  const trimmedIp = trimIp(hassIp);
+  const isValid = trimmedIp.startsWith('http') && token.trim().length > 0;
+
+  const securityUrl = trimmedIp ? `${trimmedIp}/profile/security` : '';
+  const exposeUrl = trimmedIp ? `${trimmedIp}/config/voice-assistants/expose` : '';
+
+  return (
+    <Card className="bg-neutral-900/40 border-neutral-800 rounded-[40px] overflow-hidden backdrop-blur-2xl shadow-2xl">
+      <CardHeader className="p-8 pb-4">
+        <div className="space-y-1">
+          <CardTitle className="text-xl font-bold text-white flex items-center gap-2">
+            <Home className="w-5 h-5 text-emerald-400" />
+            智能家居配置
+          </CardTitle>
+          <CardDescription className="text-neutral-500">
+            配置 Home Assistant 连接，让 AI 可以控制你的智能家居设备
+          </CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="p-8 pt-4 space-y-6">
+        {/* Hass IP */}
+        <div className="space-y-2">
+          <Label htmlFor="hass-ip" className="text-xs font-black uppercase tracking-widest text-neutral-400">
+            Home Assistant 地址
+          </Label>
+          <Input
+            id="hass-ip"
+            placeholder="http://192.168.2.2:8123"
+            value={hassIp}
+            onChange={(e) => handleIpChange(e.target.value)}
+            className={`bg-neutral-950 border-neutral-800 rounded-2xl h-12 text-white ${ipError ? 'border-red-500/60' : ''}`}
+          />
+          {ipError ? (
+            <p className="text-xs text-red-400 flex items-center gap-1 mt-1">
+              <AlertCircle className="w-3 h-3" /> {ipError}
+            </p>
+          ) : (
+            <p className="text-xs text-neutral-600 mt-1">
+              输入完整地址，末尾的 <code>/</code> 会自动去除
+            </p>
+          )}
+        </div>
+
+        {/* Token */}
+        <div className="space-y-2">
+          <Label htmlFor="hass-token" className="text-xs font-black uppercase tracking-widest text-neutral-400">
+            长期访问令牌
+          </Label>
+          <Input
+            id="hass-token"
+            type="password"
+            placeholder="your-long-lived-access-token"
+            value={token}
+            onChange={(e) => { setToken(e.target.value); setIsSaved(false); }}
+            className="bg-neutral-950 border-neutral-800 rounded-2xl h-12 text-white"
+          />
+        </div>
+
+        {/* Guide */}
+        <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/15 text-neutral-400 text-[11px] leading-relaxed space-y-2">
+          <div className="flex items-center gap-2 text-emerald-400 font-bold mb-1">
+            <Info className="w-3 h-3" />
+            配置步骤
+          </div>
+          <p className="flex items-start gap-2">
+            <span className="text-emerald-400 font-bold shrink-0">1.</span>
+            <span>
+              创建长期访问令牌：
+              {securityUrl ? (
+                <a href={securityUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline ml-1 inline-flex items-center gap-1">
+                  前往 HA <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : (
+                <span className="text-neutral-500 ml-1">请先输入地址</span>
+              )}
+            </span>
+          </p>
+          <p className="flex items-start gap-2">
+            <span className="text-emerald-400 font-bold shrink-0">2.</span>
+            <span>
+              选择让 AI 控制的实体：
+              {exposeUrl ? (
+                <a href={exposeUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline ml-1 inline-flex items-center gap-1">
+                  暴露实体 <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : (
+                <span className="text-neutral-500 ml-1">请先输入地址</span>
+              )}
+            </span>
+          </p>
+        </div>
+
+        {/* Save Button */}
+        <Button
+          className={`w-full h-14 rounded-3xl font-black text-sm uppercase tracking-widest transition-all ${isValid
+            ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-[0_10px_30px_rgba(16,185,129,0.3)]'
+            : 'bg-neutral-800 opacity-40 cursor-not-allowed text-neutral-500'
+          }`}
+          disabled={!isValid}
+          onClick={handleSave}
+        >
+          {isSaved ? (
+            <><CheckCircle2 className="w-5 h-5 mr-2" /> 已保存</>
+          ) : (
+            <><Save className="w-5 h-5 mr-2" /> 保存配置</>
+          )}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+type Tab = 'weather' | 'music' | 'story' | 'hass';
 
 export default function ServicesPage() {
   const { isConnected, ip, isAiEnabled, aiConfig, queryAiConfig, connectDevice, isConnecting, protocolError, permissionRequired, grantPermission } = useMusic();
@@ -544,12 +716,23 @@ export default function ServicesPage() {
           >
             📚 故事
           </button>
+          <button
+            onClick={() => setActiveTab('hass')}
+            className={`px-5 py-2 rounded-full text-sm font-bold border transition-all ${
+              activeTab === 'hass'
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : 'bg-neutral-900/40 text-neutral-400 border-neutral-800 hover:text-neutral-200'
+            }`}
+          >
+            🏠 智能家居
+          </button>
         </div>
 
         {/* Active Card */}
         {activeTab === 'weather' && <WeatherConfigCard />}
         {activeTab === 'music' && <MusicServiceCard aiType={aiConfig?.aiType} />}
         {activeTab === 'story' && <StoryServiceCard aiType={aiConfig?.aiType} />}
+        {activeTab === 'hass' && <HassConfigCard />}
       </div>
     </PageLayout>
   );

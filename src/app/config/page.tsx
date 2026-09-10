@@ -32,6 +32,8 @@ export default function ConfigPage() {
   const [authCode, setAuthCode] = useState('');
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isUnbinding, setIsUnbinding] = useState(false);
+  const [unbindSuccess, setUnbindSuccess] = useState(false);
 
   useEffect(() => {
     if (serial) {
@@ -46,6 +48,7 @@ export default function ConfigPage() {
     setDeviceInfo(null);
     setIsBound(null);
     setShowAuthCode(false);
+    setUnbindSuccess(false);
 
     try {
       const res = await fetch('/api/connector-proxy', {
@@ -118,6 +121,45 @@ export default function ConfigPage() {
     setIsRefreshing(false);
   };
 
+  const unbindDevice = async () => {
+    if (!deviceId.trim() || !deviceInfo) return;
+    setIsUnbinding(true);
+    setUnbindSuccess(false);
+
+    try {
+      const res = await fetch('/api/connector-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deviceId: deviceId.trim(),
+          path: '/v1/devices/unbind',
+          method: 'POST',
+          payload: {
+            deviceId: deviceId.trim(),
+            botType: deviceInfo.botType,
+            chatId: deviceInfo.chatId,
+            authCode: deviceInfo.authCode,
+          },
+        }),
+      });
+      const text = await res.text();
+      let data: any;
+      try { data = JSON.parse(text); } catch { data = { raw: text }; }
+
+      if (data.success) {
+        setUnbindSuccess(true);
+        setDeviceInfo(null);
+        setIsBound(false);
+      } else {
+        setQueryError(data.error || '解除绑定失败');
+      }
+    } catch (err: any) {
+      setQueryError(err.message || '解除绑定失败');
+    } finally {
+      setIsUnbinding(false);
+    }
+  };
+
   return (
     <PageLayout>
       <div className="max-w-4xl mx-auto py-12 px-4 space-y-8">
@@ -165,6 +207,26 @@ export default function ConfigPage() {
               <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm font-bold flex gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 {queryError}
+              </div>
+            )}
+
+            {/* Unbind Success */}
+            {unbindSuccess && (
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm font-bold flex gap-3">
+                <CheckCircle2 className="w-5 h-5 shrink-0" />
+                <div>
+                  <p>解除绑定成功！</p>
+                  <p className="text-neutral-400 text-xs mt-1 font-normal">
+                    请去微信执行：<code className="text-emerald-400 font-mono bg-emerald-500/10 px-1.5 py-0.5 rounded">/unbind {deviceId.trim()}</code>
+                    <button
+                      onClick={() => navigator.clipboard.writeText(`/unbind ${deviceId.trim()}`)}
+                      className="ml-2 text-neutral-500 hover:text-emerald-400 transition-colors inline-flex"
+                      title="复制命令"
+                    >
+                      <Copy className="w-3 h-3" />
+                    </button>
+                  </p>
+                </div>
               </div>
             )}
 
@@ -220,6 +282,19 @@ export default function ConfigPage() {
                     <RefreshCw className="w-4 h-4 mr-2" />
                   )}
                   刷新状态
+                </Button>
+
+                <Button
+                  variant="outline"
+                  onClick={unbindDevice}
+                  disabled={isUnbinding}
+                  className="w-full h-12 rounded-2xl font-bold text-sm border-red-500/30 hover:bg-red-500/10 text-red-400 transition-all"
+                >
+                  {isUnbinding ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    '解除绑定'
+                  )}
                 </Button>
               </div>
             )}
