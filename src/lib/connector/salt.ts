@@ -1,6 +1,6 @@
-import { chunkA } from './salt-a.js';
-import { chunkB } from './salt-b.js';
-import { chunkC } from './salt-c.js';
+import { chunkA } from './salt-a';
+import { chunkB } from './salt-b';
+import { chunkC } from './salt-c';
 
 // 唯一组装入口：调用方只见这一个函数，看不到分片细节。
 export function getSalt() {

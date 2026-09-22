@@ -1,4 +1,4 @@
-import { toSignString, type SignInput } from './canonical.js';
+import { toSignString, type SignInput } from './canonical';
 
 // 前端签名：分 digestOnce -> mixSecond -> formatSign 三步，
 // 与后端 node-functions/api/_lib/signer.js 同算法、不同实现位置。

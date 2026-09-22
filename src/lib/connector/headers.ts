@@ -1,6 +1,6 @@
-import { getSalt } from './salt.js';
-import { getCorrectedNow, noteServerTime } from './clock.js';
-import { buildSign } from './signer.js';
+import { getSalt } from './salt';
+import { getCorrectedNow, noteServerTime } from './clock';
+import { buildSign } from './signer';
 
 export const TS_HEADER = 'X-Ts';
 export const SIGN_HEADER = 'X-Sign-V2';
