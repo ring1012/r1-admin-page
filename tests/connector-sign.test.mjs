@@ -130,11 +130,26 @@ describe('代理验签（3s 窗口）', () => {
     assert.deepEqual(verifier.verifyAuth({ body: { ...freshBody, path: '/v1/devices/auth' }, ts: now, sign: '', now, env: {} }), { ok: false, reason: 'MISSING_HEADERS' });
   });
 
-  it('auth/query 分入口验签', () => {
+  it('auth/query/unbind 三入口验签', () => {
     const authBody = { ...freshBody, path: '/v1/devices/auth' };
     const ts = now;
     assert.equal(verifier.verifyAuth({ body: authBody, ts, sign: signFor(authBody, ts), now, env: {} }).ok, true);
     assert.deepEqual(verifier.verifyAuth({ body: freshBody, ts, sign: 'v2.x', now, env: {} }), { ok: false, reason: 'PATH_MISMATCH' });
+  });
+
+  it('unbind 入口验签（含多字段 payload）', () => {
+    const unbindBody = {
+      deviceId: 'dev-1',
+      path: '/v1/devices/unbind',
+      method: 'POST',
+      payload: { deviceId: 'dev-1', botType: 'wx', chatId: 'cid', authCode: 'code' },
+    };
+    const ts = now;
+    assert.equal(verifier.verifyUnbind({ body: unbindBody, ts, sign: signFor(unbindBody, ts), now, env: {} }).ok, true);
+    assert.deepEqual(verifier.verifyUnbind({ body: freshBody, ts, sign: 'v2.x', now, env: {} }), { ok: false, reason: 'PATH_MISMATCH' });
+    // 篡改 unbind 任一 payload 字段即失败
+    const tampered = { ...unbindBody, payload: { ...unbindBody.payload, chatId: 'evil' } };
+    assert.deepEqual(verifier.verifyUnbind({ body: tampered, ts, sign: signFor(unbindBody, ts), now, env: {} }), { ok: false, reason: 'BAD_SIGN' });
   });
 
   it('env salt 与前端 salt 对应时验签通过', () => {
@@ -152,9 +167,10 @@ describe('兼容性：hash%6 路由未动', () => {
     assert.ok(src.includes("xn--3ug.t${n}.typo.de5.net"), '保留目标 host 模板');
   });
 
-  it('其他 path（如 unbind）不需要签名', () => {
-    assert.equal(verifier.needsSign('/v1/devices/unbind'), false);
+  it('白名单：仅 query/auth/unbind 需要签名并放行，其余拒绝', () => {
     assert.equal(verifier.needsSign('/v1/devices/query'), true);
     assert.equal(verifier.needsSign('/v1/devices/auth'), true);
+    assert.equal(verifier.needsSign('/v1/devices/unbind'), true);
+    assert.equal(verifier.needsSign('/v1/devices/evil'), false);
   });
 });

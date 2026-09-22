@@ -122,20 +122,17 @@ export default function ConfigPage() {
     setUnbindSuccess(false);
 
     try {
-      const res = await fetch('/api/connector-proxy', {
+      // body 与之前完全一致；ts/sign 走 header，由 postConnectorProxy 附加。
+      const res = await postConnectorProxy({
+        deviceId: deviceId.trim(),
+        path: '/v1/devices/unbind',
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        payload: {
           deviceId: deviceId.trim(),
-          path: '/v1/devices/unbind',
-          method: 'POST',
-          payload: {
-            deviceId: deviceId.trim(),
-            botType: deviceInfo.botType,
-            chatId: deviceInfo.chatId,
-            authCode: deviceInfo.authCode,
-          },
-        }),
+          botType: deviceInfo.botType,
+          chatId: deviceInfo.chatId,
+          authCode: deviceInfo.authCode,
+        },
       });
       const text = await res.text();
       let data: any;

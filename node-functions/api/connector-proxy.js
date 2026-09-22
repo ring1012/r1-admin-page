@@ -63,9 +63,12 @@ export default async function onRequest(context) {
       });
     }
 
-    // /auth 与 /query：验 header 签名（body 保持原样，只读不改）。
-    // 其他 path（如 unbind）保持原透传行为，不在此验签。
-    if (needsSign(path)) {
+    // 白名单 + header 签名：仅放行 query / auth / unbind，且必须验签通过。
+    // body 保持原样，只读不改；未知 path 直接拒绝，不透传。
+    if (!needsSign(path)) {
+      return deny(403, 'UNKNOWN_PATH');
+    }
+    {
       const ts = request.headers.get(TS_HEADER) ?? request.headers.get('X-Ts');
       const sign = request.headers.get(SIGN_HEADER) ?? request.headers.get('X-Sign-V2');
       const checked = dispatchVerify({ body, ts, sign });
