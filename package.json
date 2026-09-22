@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --experimental-strip-types --loader ./tests/ext-loader.mjs --test tests/connector-sign.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

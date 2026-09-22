@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, Eye, EyeOff, RefreshCw, Smartphone, MessageCircle, Loader2, CheckCircle2, AlertCircle, Copy, Link2 } from 'lucide-react';
 import { useMusic } from '@/components/MusicContext';
+import { postConnectorProxy } from '@/lib/connector/headers';
 import { PageLayout } from '@/components/layout';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -51,11 +52,8 @@ export default function ConfigPage() {
     setUnbindSuccess(false);
 
     try {
-      const res = await fetch('/api/connector-proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: deviceId.trim(), path: '/v1/devices/query', method: 'POST', payload: { deviceId: deviceId.trim() } }),
-      });
+      // body 与之前完全一致；ts/sign 走 header，由 postConnectorProxy 附加。
+      const res = await postConnectorProxy({ deviceId: deviceId.trim(), path: '/v1/devices/query', method: 'POST', payload: { deviceId: deviceId.trim() } });
       const text = await res.text();
       let data: any;
       try { data = JSON.parse(text); } catch { data = { raw: text }; }
@@ -96,11 +94,8 @@ export default function ConfigPage() {
     setAuthCode('');
 
     try {
-      const res = await fetch('/api/connector-proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: deviceId.trim(), path: '/v1/devices/auth', method: 'POST', payload: { deviceId: deviceId.trim() } }),
-      });
+      // body 与之前完全一致；ts/sign 走 header，由 postConnectorProxy 附加。
+      const res = await postConnectorProxy({ deviceId: deviceId.trim(), path: '/v1/devices/auth', method: 'POST', payload: { deviceId: deviceId.trim() } });
       const text = await res.text();
       let data: any;
       try { data = JSON.parse(text); } catch { data = { raw: text }; }

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { needsSign, dispatchVerify, TS_HEADER, SIGN_HEADER } from './_lib/verifier.js';
 
 function javaHashCode(input) {
   let hash = 0;
@@ -38,10 +39,18 @@ export default async function onRequest(context) {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Ts, X-Sign-V2',
       },
     });
   }
+
+  const deny = (code, reason, extra) => new Response(
+    JSON.stringify({ error: reason, code, serverNow: Date.now(), ...extra }),
+    {
+      status: 403,
+      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+    },
+  );
 
   try {
     const body = await request.json();
@@ -52,6 +61,17 @@ export default async function onRequest(context) {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
+    }
+
+    // /auth 与 /query：验 header 签名（body 保持原样，只读不改）。
+    // 其他 path（如 unbind）保持原透传行为，不在此验签。
+    if (needsSign(path)) {
+      const ts = request.headers.get(TS_HEADER) ?? request.headers.get('X-Ts');
+      const sign = request.headers.get(SIGN_HEADER) ?? request.headers.get('X-Sign-V2');
+      const checked = dispatchVerify({ body, ts, sign });
+      if (!checked.ok) {
+        return deny(checked.reason === 'STALE_TS' ? 403 : 403, checked.reason);
+      }
     }
 
     const trimmed = deviceId.trim();
