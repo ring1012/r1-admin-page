@@ -42,6 +42,8 @@ export default function AiConfigPage() {
     } catch { return false; }
   };
   const isLan = isLanEndpoint(formData.endpoint);
+  // 保存门禁：公网端点必须验证通过；局域网端点浏览器够不着，豁免直存
+  const canSave = isLan || testResult?.success === true;
 
   const curlPayload = {
     model: formData.model,
@@ -113,6 +115,10 @@ export default function AiConfigPage() {
 
       const data = await response.json();
       setTestResult(data);
+      // 验证通过即自动启用 AI：用户点验证就是为了用，省一次手动拨开关
+      if (data && data.success) {
+        setEnabled(true);
+      }
     } catch (error: any) {
       setTestResult({ success: false, message: `测试请求失败: ${error.message}` });
     } finally {
@@ -121,6 +127,10 @@ export default function AiConfigPage() {
   };
 
   const handleSave = () => {
+    // 未验证不给存：配错 endpoint/key 存进音箱等于白配。局域网端点浏览器够不着，豁免直存。
+    if (!canSave) {
+      return;
+    }
     const validKeys = ['choice', 'key', 'systemPrompt', 'model', 'endpoint', 'extraBody', 'cdn'];
     const filteredConfig: any = {};
     validKeys.forEach(key => {
@@ -340,17 +350,23 @@ export default function AiConfigPage() {
                   </Button>
 
                   <Button
-                    className={`w-full h-16 rounded-3xl font-black text-sm uppercase tracking-widest transition-all bg-blue-500 hover:bg-blue-600 shadow-[0_10px_30px_rgba(59,130,246,0.3)]`}
-                    disabled={isSaved || isTesting}
+                    className={`w-full h-16 rounded-3xl font-black text-sm uppercase tracking-widest transition-all ${canSave ? 'bg-blue-500 hover:bg-blue-600 shadow-[0_10px_30px_rgba(59,130,246,0.3)]' : 'bg-neutral-800 opacity-40 cursor-not-allowed text-neutral-500'}`}
+                    disabled={isSaved || isTesting || !canSave}
                     onClick={handleSave}
+                    title={canSave ? '保存配置' : '需先测试连接并通过，才能保存'}
                   >
                     {isSaved ? (
                       <CheckCircle2 className="w-5 h-5 mr-2" />
                     ) : (
                       <Save className="w-5 h-5 mr-2" />
                     )}
-                    {isSaved ? '已保存' : '保存配置'}
+                    {isSaved ? '已保存' : canSave ? '保存配置' : '验证后保存'}
                   </Button>
+                  {!canSave && (
+                    <p className="text-xs text-neutral-500 leading-relaxed">
+                      需先点击「测试连接」并通过，保存按钮才会解锁；验证通过后 AI 开关会自动打开。
+                    </p>
+                  )}
                 </div>
 
                 {/* Status Messages */}
@@ -374,7 +390,7 @@ export default function AiConfigPage() {
                         <Info className="w-3 h-3" />
                         <div>测试说明</div>
                       </div>
-                      测试将模拟 AI 对话并验证是否能正确触发 <code className="text-blue-300 font-mono">get_current_temperature</code> 函数调用。
+                      测试将模拟 AI 对话并验证是否能正确触发 <code className="text-blue-300 font-mono">get_current_temperature</code> 函数调用。验证通过后 AI 开关自动打开，保存按钮解锁。
                     </div>
                   )}
                 </div>

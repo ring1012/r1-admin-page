@@ -1,29 +1,34 @@
 import { getSalt } from './salt';
 import { getCorrectedNow, noteServerTime } from './clock';
 import { buildSign } from './signer';
+import { resolveProxyPath } from './actions';
 
 export const TS_HEADER = 'X-Ts';
 export const SIGN_HEADER = 'X-Sign-V2';
 
 export interface ProxyBody {
   deviceId: string;
-  path: string;
+  // 新版：只发 action，由后端映射到上游 path；path 仅为兼容老调用保留。
+  action?: string;
+  path?: string;
   method?: string;
   payload?: unknown;
 }
 
 // Body 原样不动：只从 body 读字段算签，ts/sign 全部走 header 发出去。
+// 签名用的 path 统一走 resolveProxyPath：action 优先映射，兼容旧 path。
 export async function buildSignedHeaders(
   body: ProxyBody,
   ts?: number,
 ): Promise<Record<string, string>> {
   const timestamp = ts ?? getCorrectedNow();
   const salt = getSalt();
+  const resolvedPath = resolveProxyPath(body) ?? '';
   const sign = await buildSign({
     salt,
     ts: timestamp,
     deviceId: body.deviceId,
-    path: body.path,
+    path: resolvedPath,
     method: body.method ?? 'POST',
     payload: body.payload,
   });

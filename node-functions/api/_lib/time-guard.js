@@ -1,5 +1,5 @@
-// 时间窗：ts 必须是 3 秒内的毫秒时间戳。
-export const FRESH_WINDOW_MS = 3000;
+// 时间窗：ts 必须是 10 秒内的毫秒时间戳。
+export const FRESH_WINDOW_MS = 10000;
 
 export function parseTs(value) {
   const n = Number(value);

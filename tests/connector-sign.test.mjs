@@ -93,28 +93,30 @@ describe('签名一致性与强度', () => {
   });
 });
 
-describe('代理验签（3s 窗口）', () => {
+describe('代理验签（10s 窗口）', () => {
   const now = 1750000000000;
   const freshBody = { deviceId: 'dev-1', path: '/v1/devices/query', method: 'POST', payload: { deviceId: 'dev-1' } };
-  const signFor = (body, ts, env = {}) =>
-    backendSigner.buildSign({ salt: getServerSalt(env), ts, deviceId: body.deviceId, path: body.path, method: body.method, payload: body.payload });
+  const signFor = (body, ts, env = {}) => {
+    const resolved = verifier.resolvePath ? verifier.resolvePath(body) : body.path;
+    return backendSigner.buildSign({ salt: getServerSalt(env), ts, deviceId: body.deviceId, path: resolved, method: body.method, payload: body.payload });
+  };
 
-  it('3s 内放行', () => {
-    const ts = now - 2999;
+  it('10s 内放行', () => {
+    const ts = now - 9999;
     const r = verifier.verifyQuery({ body: freshBody, ts, sign: signFor(freshBody, ts), now, env: {} });
     assert.equal(r.ok, true);
   });
 
-  it('超 3s 拒绝（STALE_TS），前后都算过期', () => {
-    const ts = now - 3001;
+  it('超 10s 拒绝（STALE_TS），前后都算过期', () => {
+    const ts = now - 10001;
     assert.equal(isFresh(ts, now), false);
-    assert.equal(isFresh(now + 3001, now), false);
+    assert.equal(isFresh(now + 10001, now), false);
     const r = verifier.verifyQuery({ body: freshBody, ts, sign: signFor(freshBody, ts), now, env: {} });
     assert.deepEqual(r, { ok: false, reason: 'STALE_TS' });
   });
 
-  it('窗口常量为 3000ms', () => {
-    assert.equal(FRESH_WINDOW_MS, 3000);
+  it('窗口常量为 10000ms', () => {
+    assert.equal(FRESH_WINDOW_MS, 10000);
   });
 
   it('篡改 body 拒绝（BAD_SIGN）', () => {
@@ -172,5 +174,39 @@ describe('兼容性：hash%6 路由未动', () => {
     assert.equal(verifier.needsSign('/v1/devices/auth'), true);
     assert.equal(verifier.needsSign('/v1/devices/unbind'), true);
     assert.equal(verifier.needsSign('/v1/devices/evil'), false);
+  });
+
+  it('action 映射：新 action 与旧 path 都放行', () => {
+    assert.equal(verifier.needsSign('devices.query'), true);
+    assert.equal(verifier.needsSign('devices.auth'), true);
+    assert.equal(verifier.needsSign('devices.unbind'), true);
+    assert.equal(verifier.needsSignForBody({ deviceId: 'dev-1', action: 'devices.query' }), true);
+    assert.equal(verifier.needsSignForBody({ deviceId: 'dev-1', path: '/v1/devices/query' }), true);
+    assert.equal(verifier.needsSignForBody({ deviceId: 'dev-1', action: 'evil' }), false);
+  });
+
+  it('action 与旧 path 同签名（映射到同一上游 path）', async () => {
+    const now = 1750000000000;
+    const ts = now;
+    const signForLocal = (body, ts, env = {}) => {
+      const resolved = verifier.resolvePath ? verifier.resolvePath(body) : body.path;
+      return backendSigner.buildSign({ salt: getServerSalt(env), ts, deviceId: body.deviceId, path: resolved, method: body.method, payload: body.payload });
+    };
+    const actionBody = { deviceId: 'dev-1', action: 'devices.query', method: 'POST', payload: { deviceId: 'dev-1' } };
+    const pathBody = { deviceId: 'dev-1', path: '/v1/devices/query', method: 'POST', payload: { deviceId: 'dev-1' } };
+    // 后端：action 与 path 解析到同一签名
+    const s1 = signForLocal(actionBody, ts);
+    const s2 = signForLocal(pathBody, ts);
+    assert.equal(s1, s2);
+    assert.equal(verifier.verifyQuery({ body: actionBody, ts, sign: s1, now, env: {} }).ok, true);
+    assert.equal(verifier.verifyQuery({ body: pathBody, ts, sign: s2, now, env: {} }).ok, true);
+    // 前端：action 与 path 算出同一签名
+    const frontActions = await import('../src/lib/connector/actions.ts');
+    const frontResolvedAction = frontActions.resolveProxyPath(actionBody);
+    const frontResolvedPath = frontActions.resolveProxyPath(pathBody);
+    assert.equal(frontResolvedAction, '/v1/devices/query');
+    assert.equal(frontResolvedPath, '/v1/devices/query');
+    const frontS1 = await frontSigner.buildSign({ salt: EXPECTED, ts, deviceId: 'dev-1', path: frontResolvedAction, method: 'POST', payload: { deviceId: 'dev-1' } });
+    assert.equal(frontS1, s1);
   });
 });

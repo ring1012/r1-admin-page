@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { needsSign, dispatchVerify, TS_HEADER, SIGN_HEADER } from './_lib/verifier.js';
+import { needsSignForBody, dispatchVerify, TS_HEADER, SIGN_HEADER } from './_lib/verifier.js';
+import { resolvePath } from './_lib/actions.js';
 
 function javaHashCode(input) {
   let hash = 0;
@@ -54,18 +55,20 @@ export default async function onRequest(context) {
 
   try {
     const body = await request.json();
-    const { deviceId, path, method = 'POST', payload } = body;
+    const { deviceId, action, path: legacyPath, path, method = 'POST', payload } = body;
+    // 新版前端只发 action，后端映射到上游 path；兼容老客户端仍传 path。
+    const upstreamPath = resolvePath({ action, path: path ?? legacyPath });
 
-    if (!deviceId || !path) {
-      return new Response(JSON.stringify({ error: 'Missing deviceId or path' }), {
+    if (!deviceId || !upstreamPath) {
+      return new Response(JSON.stringify({ error: 'Missing deviceId or action/path' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
     // 白名单 + header 签名：仅放行 query / auth / unbind，且必须验签通过。
-    // body 保持原样，只读不改；未知 path 直接拒绝，不透传。
-    if (!needsSign(path)) {
+    // body 保持原样，只读不改；未知 action/path 直接拒绝，不透传。
+    if (!needsSignForBody(body)) {
       return deny(403, 'UNKNOWN_PATH');
     }
     {
@@ -85,7 +88,7 @@ export default async function onRequest(context) {
     const headers = { 'Content-Type': 'application/json', 'Host': targetHost };
     const bodyStr = (method !== 'GET' && payload !== undefined) ? JSON.stringify(payload) : undefined;
 
-    const response = await httpRequest(path, { method, headers }, bodyStr);
+    const response = await httpRequest(upstreamPath, { method, headers }, bodyStr);
     const data = response.text();
 
     return new Response(data, {

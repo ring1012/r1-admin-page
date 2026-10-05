@@ -53,7 +53,7 @@ export default function ConfigPage() {
 
     try {
       // body 与之前完全一致；ts/sign 走 header，由 postConnectorProxy 附加。
-      const res = await postConnectorProxy({ deviceId: deviceId.trim(), path: '/v1/devices/query', method: 'POST', payload: { deviceId: deviceId.trim() } });
+      const res = await postConnectorProxy({ deviceId: deviceId.trim(), action: 'devices.query', method: 'POST', payload: { deviceId: deviceId.trim() } });
       const text = await res.text();
       let data: any;
       try { data = JSON.parse(text); } catch { data = { raw: text }; }
@@ -95,7 +95,7 @@ export default function ConfigPage() {
 
     try {
       // body 与之前完全一致；ts/sign 走 header，由 postConnectorProxy 附加。
-      const res = await postConnectorProxy({ deviceId: deviceId.trim(), path: '/v1/devices/auth', method: 'POST', payload: { deviceId: deviceId.trim() } });
+      const res = await postConnectorProxy({ deviceId: deviceId.trim(), action: 'devices.auth', method: 'POST', payload: { deviceId: deviceId.trim() } });
       const text = await res.text();
       let data: any;
       try { data = JSON.parse(text); } catch { data = { raw: text }; }
@@ -125,7 +125,7 @@ export default function ConfigPage() {
       // body 与之前完全一致；ts/sign 走 header，由 postConnectorProxy 附加。
       const res = await postConnectorProxy({
         deviceId: deviceId.trim(),
-        path: '/v1/devices/unbind',
+        action: 'devices.unbind',
         method: 'POST',
         payload: {
           deviceId: deviceId.trim(),
