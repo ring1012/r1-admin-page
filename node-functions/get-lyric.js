@@ -41,10 +41,10 @@ export default async function onRequest(context) {
     fetchUrl = `https://yt.huan.dedyn.io/youtube/music/getlyric?videoId=${id}`;
   } else if (type.startsWith('lx-')) {
     const source = type.replace('lx-', '');
-    fetchUrl = `https://lx.air1.bot.cd/api/music/lyric?songmid=${id}&source=${source}`;
+    fetchUrl = `https://lx.air1.pp.ua/api/music/lyric?songmid=${id}&source=${source}`;
   } else {
     return new Response(JSON.stringify({ code: 200, msg: "success", data: { lrclist: [] } }), {
-      headers: { 
+      headers: {
         "Content-Type": "application/json",
         "Access-Control-Allow-Origin": "*",
       },
