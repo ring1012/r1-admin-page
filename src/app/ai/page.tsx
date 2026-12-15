@@ -20,7 +20,7 @@ export default function AiConfigPage() {
     choice: 'OpenAi',
     key: '',
     systemPrompt: '你是一个智能音箱',
-    model: 'Qwen/Qwen3.5-35B-A3B',
+    model: 'Qwen/Qwen3.8-27B',
     endpoint: 'https://api-inference.modelscope.cn/v1',
     extraBody: '{"enable_thinking":false}',
     aiType: '0',
@@ -235,7 +235,7 @@ export default function AiConfigPage() {
                       <Label htmlFor="model" className="text-xs font-black uppercase tracking-widest text-neutral-400">模型标识 (Model)</Label>
                       <Input
                         id="model"
-                        placeholder="Qwen/Qwen3.5-35B-A3B"
+                        placeholder="Qwen/Qwen3.8-27B"
                         value={formData.model}
                         onChange={(e) => handleChange('model', e.target.value)}
                         className="bg-neutral-950 border-neutral-800 rounded-2xl h-12 text-white focus:ring-blue-500"
