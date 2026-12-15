@@ -224,9 +224,6 @@ function MusicServiceCard({ aiType }: { aiType?: number | null }) {
               <button type="button" onClick={() => { setEndpoint('https://yt.huan.dedyn.io/youtube/music/v2'); setIsSaved(false); }} className="block text-cyan-400 font-mono hover:text-cyan-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
                 youtube → https://yt.huan.dedyn.io/youtube/music/v2
               </button>
-              <button type="button" onClick={() => { setEndpoint('https://bilibili.gptclub.top/music'); setIsSaved(false); }} className="block text-violet-400 font-mono hover:text-violet-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
-                bilibili → https://bilibili.gptclub.top/music
-              </button>
               <button type="button" onClick={() => { setEndpoint('https://media.air1.bot.cd/music/v3/kw'); setIsSaved(false); }} className="block text-emerald-400 font-mono hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
                 酷我 → https://media.air1.bot.cd/music/v3/kw
               </button>
@@ -254,7 +251,6 @@ function MusicServiceCard({ aiType }: { aiType?: number | null }) {
                 <SelectContent className="bg-neutral-900 border-neutral-800 text-white rounded-2xl">
                   <SelectItem value="default">🎵 默认 (Default)</SelectItem>
                   <SelectItem value="youtube">▶️ YouTube Music</SelectItem>
-                  <SelectItem value="bilibili">📺 哔哩哔哩 (Bilibili)</SelectItem>
                   <SelectItem value="kw">🎤 酷我 (KuWo)</SelectItem>
                   <SelectItem value="tx">🎧 腾讯 (Tencent)</SelectItem>
                   <SelectItem value="wy">📻 网易云 (NetEase)</SelectItem>
@@ -270,7 +266,6 @@ function MusicServiceCard({ aiType }: { aiType?: number | null }) {
                 <span className="text-violet-400 font-bold">当前配置：</span>{' '}
                 {musicServiceConfig.provider === 'default' ? '默认' :
                  musicServiceConfig.provider === 'youtube' ? 'YouTube Music' :
-                 musicServiceConfig.provider === 'bilibili' ? '哔哩哔哩' :
                  musicServiceConfig.provider === 'kw' ? '酷我' :
                  musicServiceConfig.provider === 'tx' ? 'QQ' :
                  musicServiceConfig.provider === 'wy' ? '网易云' :
@@ -358,9 +353,6 @@ function StoryServiceCard({ aiType }: { aiType?: number | null }) {
               <button type="button" onClick={() => { setEndpoint('https://yt.huan.dedyn.io/youtube/audio/v2'); setIsSaved(false); }} className="block text-blue-400 font-mono hover:text-blue-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
                 youtube → https://yt.huan.dedyn.io/youtube/audio/v2
               </button>
-              <button type="button" onClick={() => { setEndpoint('https://bilibili.gptclub.top/music'); setIsSaved(false); }} className="block text-violet-400 font-mono hover:text-violet-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
-                bilibili → https://bilibili.gptclub.top/music
-              </button>
             </p>
           </div>
         ) : (
@@ -378,7 +370,6 @@ function StoryServiceCard({ aiType }: { aiType?: number | null }) {
                 </SelectTrigger>
                 <SelectContent className="bg-neutral-900 border-neutral-800 text-white rounded-2xl">
                   <SelectItem value="youtube">▶️ YouTube</SelectItem>
-                  <SelectItem value="bilibili">📺 哔哩哔哩 (Bilibili)</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-neutral-600 mt-1">
@@ -390,7 +381,6 @@ function StoryServiceCard({ aiType }: { aiType?: number | null }) {
               <div className="p-3 rounded-2xl bg-amber-500/5 border border-amber-500/15 text-[11px] text-neutral-400">
                 <span className="text-amber-400 font-bold">当前配置：</span>{' '}
                 {storyServiceConfig.provider === 'youtube' ? 'YouTube' :
-                 storyServiceConfig.provider === 'bilibili' ? '哔哩哔哩' :
                  storyServiceConfig.provider}
               </div>
             )}
