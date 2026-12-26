@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { MUSIC_SOURCE_URLS, type MusicSource } from '@/lib/music-sources';
 import {
   Select,
   SelectContent,
@@ -29,7 +30,8 @@ export default function MusicPage() {
   const { isConnected, ip, searchMusic, searchResult, play, serial: wsSerial, isConnecting, connectDevice, playList, protocolError, permissionRequired, grantPermission } = useMusic();
   const [keyword, setKeyword] = useState('');
   const [localSerial, setLocalSerial] = useState('default-serial');
-  const [sourceType, setSourceType] = useState<'default' | 'custom'>('default');
+  const [sourceType, setSourceType] = useState<MusicSource>('default');
+  const [searchedSource, setSearchedSource] = useState<MusicSource | null>(null);
   const [musicApi, setMusicApi] = useState('');
   const [customSearchResult, setCustomSearchResult] = useState<any>(null);
 
@@ -106,12 +108,15 @@ export default function MusicPage() {
     if (!keyword.trim() || isSearching) return;
 
     setIsSearching(true);
+    setSearchedSource(sourceType);
+    setCustomSearchResult(null);
     
     if (sourceType === 'default') {
       searchMusic(keyword);
     } else {
       try {
-        const res = await fetch(`/api/search?musicApi=${encodeURIComponent(musicApi)}&keyword=${encodeURIComponent(keyword)}`);
+        const endpoint = sourceType === 'custom' ? musicApi : MUSIC_SOURCE_URLS[sourceType];
+        const res = await fetch(`/api/search?musicApi=${encodeURIComponent(endpoint)}&keyword=${encodeURIComponent(keyword)}`);
         if (res.ok) {
           const data = await res.json();
           setCustomSearchResult(data);
@@ -246,7 +251,7 @@ export default function MusicPage() {
     });
   };
 
-  const rawResults = sourceType === 'custom' 
+  const rawResults = searchedSource !== sourceType ? [] : sourceType !== 'default'
     ? (customSearchResult?.itemList || customSearchResult?.musicList || customSearchResult?.musicinfo || []) 
     : (searchResult?.itemList || searchResult?.musicResult?.itemList || searchResult?.musicList || searchResult?.musicinfo || []);
 
@@ -305,12 +310,16 @@ export default function MusicPage() {
           <div className="flex w-full md:w-auto items-center gap-2">
             <div className="flex flex-col gap-2 w-full md:w-auto">
               <div className="flex items-center gap-2">
-                <Select value={sourceType} onValueChange={(v: any) => setSourceType(v)}>
-                  <SelectTrigger className="w-[160px] bg-neutral-900/50 border-neutral-700 h-12 sm:h-14 rounded-[20px] sm:rounded-[24px] text-white backdrop-blur-xl">
+                <Select value={sourceType} disabled={isSearching} onValueChange={(v) => { setSourceType(v as MusicSource); setSearchedSource(null); }}>
+                  <SelectTrigger className="w-[160px] shrink-0 bg-neutral-900/50 border-neutral-700 h-12 sm:h-14 rounded-[20px] sm:rounded-[24px] text-white backdrop-blur-xl">
                     <SelectValue placeholder="选择源" />
                   </SelectTrigger>
                   <SelectContent className="bg-neutral-900 border-neutral-700 text-white">
                     <SelectItem value="default">小讯默认音乐源</SelectItem>
+                    <SelectItem value="youtube">YouTube Music</SelectItem>
+                    <SelectItem value="tx">腾讯音乐</SelectItem>
+                    <SelectItem value="wy">网易云音乐</SelectItem>
+                    <SelectItem value="kw">酷我音乐</SelectItem>
                     <SelectItem value="custom">自定义</SelectItem>
                   </SelectContent>
                 </Select>

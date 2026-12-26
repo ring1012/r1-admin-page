@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { MUSIC_SOURCE_URLS } from '@/lib/music-sources';
 
 // ─── Weather Config Section ────────────────────────────────────────────────────
 
@@ -221,17 +222,17 @@ function MusicServiceCard({ aiType }: { aiType?: number | null }) {
               <button type="button" onClick={() => { setEndpoint('https://media.thd.dpdns.org/music/v2'); setIsSaved(false); }} className="block text-blue-400 font-mono hover:text-blue-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
                 默认 → https://media.thd.dpdns.org/music/v2
               </button>
-              <button type="button" onClick={() => { setEndpoint('https://yt.huan.dedyn.io/youtube/music/v2'); setIsSaved(false); }} className="block text-cyan-400 font-mono hover:text-cyan-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
-                youtube → https://yt.huan.dedyn.io/youtube/music/v2
+              <button type="button" onClick={() => { setEndpoint(MUSIC_SOURCE_URLS.youtube); setIsSaved(false); }} className="block text-cyan-400 font-mono hover:text-cyan-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
+                youtube → {MUSIC_SOURCE_URLS.youtube}
               </button>
-              <button type="button" onClick={() => { setEndpoint('https://media.air1.bot.cd/music/v3/kw'); setIsSaved(false); }} className="block text-emerald-400 font-mono hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
-                酷我 → https://media.air1.bot.cd/music/v3/kw
+              <button type="button" onClick={() => { setEndpoint(MUSIC_SOURCE_URLS.kw); setIsSaved(false); }} className="block text-emerald-400 font-mono hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
+                酷我 → {MUSIC_SOURCE_URLS.kw}
               </button>
-              <button type="button" onClick={() => { setEndpoint('https://media.air1.bot.cd/music/v3/tx'); setIsSaved(false); }} className="block text-rose-400 font-mono hover:text-rose-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
-                QQ → https://media.air1.bot.cd/music/v3/tx
+              <button type="button" onClick={() => { setEndpoint(MUSIC_SOURCE_URLS.tx); setIsSaved(false); }} className="block text-rose-400 font-mono hover:text-rose-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
+                QQ → {MUSIC_SOURCE_URLS.tx}
               </button>
-              <button type="button" onClick={() => { setEndpoint('https://media.air1.bot.cd/music/v3/wy'); setIsSaved(false); }} className="block text-orange-400 font-mono hover:text-orange-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
-                网易 → https://media.air1.bot.cd/music/v3/wy
+              <button type="button" onClick={() => { setEndpoint(MUSIC_SOURCE_URLS.wy); setIsSaved(false); }} className="block text-orange-400 font-mono hover:text-orange-300 underline underline-offset-2 transition-colors cursor-pointer text-[11px]">
+                网易 → {MUSIC_SOURCE_URLS.wy}
               </button>
             </p>
           </div>
